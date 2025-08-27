@@ -5,46 +5,75 @@ const Form = ({ onWeatherFetched }) => {
     const [city, setCity] = useState('');
     const [error, setError] = useState(null);
 
-    const handleFetchWeather = () => {
+    const handleFetchWeather = async () => {
         if (!city) {
             setError("Enter city");
             return;
         }
-        fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`)
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error("City doesn't found");
-                }
-                return response.json();
-            })
-            .then(data => {
-                const weather = {
-                    temp: data.main.temp,
-                    pressure: data.main.pressure,
-                    humidity: data.main.humidity,
-                    visibility: data.visibility,
-                    clouds: data.clouds.all,
-                    sunrise: data.sys.sunrise,
-                    sunset: data.sys.sunset,
-                };
 
-                onWeatherFetched(weather); // передаём в родителя
-                setError(null); // сбрасываем ошибку
-            })
-            .catch(err => {
-                setError(err.message);
-            });
+        // Получаем данные из localStorage под ключом 'weather'
+        const weatherInfo = localStorage.getItem('weather');
+
+        if (weatherInfo) {
+            const parsedInfo = JSON.parse(weatherInfo);
+
+            // Проверяем, что данные для нужного города и не старше 2 минут
+            if (
+                parsedInfo.payload.city.toLowerCase() === city.toLowerCase() &&
+                (Date.now() - parsedInfo.time) < 2 * 60 * 1000
+            ) {
+                // Используем кэш
+                onWeatherFetched(parsedInfo.payload);
+                setError(null);
+                return;
+            }
+        }
+
+        // Если кэша нет или он устарел — делаем запрос
+        try {
+            const response = await fetch(
+                `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`
+            );
+
+            if (!response.ok) {
+                throw new Error("City doesn't found");
+            }
+
+            const data = await response.json();
+
+            const weather = {
+                city: data.name,
+                temp: data.main.temp,
+                pressure: data.main.pressure,
+                humidity: data.main.humidity,
+                visibility: data.visibility,
+                clouds: data.clouds.all,
+                sunrise: data.sys.sunrise,
+                sunset: data.sys.sunset,
+            };
+
+            // Сохраняем в localStorage с ключом 'weather'
+            localStorage.setItem(
+                'weather',
+                JSON.stringify({ payload: weather, time: Date.now() })
+            );
+
+            onWeatherFetched(weather);
+            setError(null);
+        } catch (err) {
+            setError(err.message);
+        }
     };
 
     return (
         <div>
             <input
                 type="text"
-                placeholder="Enther the city"
+                placeholder="Enter the city"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
             />
-            <button onClick={handleFetchWeather}>Weather button</button>
+            <button onClick={handleFetchWeather}>Submit</button>
 
             {error && <p style={{ color: 'red' }}>{error}</p>}
         </div>
@@ -52,3 +81,5 @@ const Form = ({ onWeatherFetched }) => {
 };
 
 export default Form;
+
+
