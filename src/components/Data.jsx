@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useSelector } from 'react-redux';
 import Form from './Form.jsx';
-import Weather from './Weather.jsx';
 
 const Data = () => {
-    const [weatherData, setWeatherData] = useState(null);
+    const quote = useSelector(state => state.quote); // получаем строку quote из Redux
+
 
     return (
         <div>
-            <Form onWeatherFetched={(data) => setWeatherData(data)} />
-            {weatherData && <Weather weatherData={weatherData} />}
+            <Form />
+            <p>{quote}</p>
         </div>
     );
 };
 
 export default Data;
-

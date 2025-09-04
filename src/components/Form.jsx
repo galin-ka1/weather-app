@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
 import { apiKey } from "../utils/constants.jsx";
+import {setCity} from "../actions/quoteAction.js";
 
 const Form = ({ onWeatherFetched }) => {
-    const [city, setCity] = useState('');
+
+    const city = useSelector(state => state.city);
+      const dispatch = useDispatch();
+
     const [error, setError] = useState(null);
 
     const handleFetchWeather = async () => {
@@ -71,7 +76,7 @@ const Form = ({ onWeatherFetched }) => {
                 type="text"
                 placeholder="Enter the city"
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
+                onChange={(e) => dispatch(setCity(e.target.value))}
             />
             <button onClick={handleFetchWeather}>Submit</button>
 
